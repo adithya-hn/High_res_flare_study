@@ -1,0 +1,16 @@
+# Ignore everything
+*
+
+# Keep directories so Git can traverse them
+!*/
+
+# Keep Python, text, and CSV files
+!*.py
+!*.txt
+!*.csv
+!*.pdf
+!*.eps
+!*.tex
+
+# Keep .gitignore itself
+!.gitignore

@@ -1,0 +1,2 @@
+Obs_ID,Start_time,End_time,Duration,Instrument,Spectral_line,Observer,Scans,Polarimetric,Cadence,Release_status,URL,CRVAL1A,CRVAL2A
+710,2024-04-26 08:23:59,2024-04-26 09:09:58,45 minutes,All,Ca II H & K,"Jaime de la Cruz Rodriguez, Pit Suetterlin",218,No,12.6654 seconds,Publicly Available,https://dubshen.astro.su.se/sst_archive/observations/710,,

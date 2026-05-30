@@ -1,0 +1,3 @@
+Date,Set,Start_time,End_time,N_images,Gband_exp_ms,Halpha_exp_ms,Loc_X_arcsec,Loc_Y_arcsec,Gband_Nx,Gband_Ny,Halpha_Nx,Halpha_Ny,Plate_X,Plate_Y,Observer
+20251110,1,05:48:10,06:15:40,50,22,200,182.7,357.11,1376,1040,1024,1024,0.2,0.2,"Shibu K. Mathew, Raja Bayanna, Anisha Kulhari"
+20251110,2,08:24:38,08:52:04,50,20,250,236.03,355.49,1376,1040,1024,1024,0.2,0.2,"Shibu K. Mathew, Raja Bayanna, Bireddy Ramya, Anisha Kulhari"
