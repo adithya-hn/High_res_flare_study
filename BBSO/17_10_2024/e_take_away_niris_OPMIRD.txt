@@ -1,0 +1,25 @@
+This is an Automated Message
+
+Dear H.N.,
+Manipal Centre for Natural Sciences, MAHE, Manipal, India
+
+Your <niris> data for 20241017 Time Interval 1800-2200
+are now available at: http://ftp.bbso.njit.edu/pub/nst_data_requests/gst_20241017_1800_2200_OPMIRD
+
+--------------------------------- IMPORTANT -----------------------------------
+The VIS, NIRIS, and FISS data are packed into tar.gz files. 100 VIS files and 
+      30 NIRIS and FISS files each. Make sure you download them all
+-------------------------------------------------------------------------------
+
+The data will be available for 1 week and will be later removed from the FTP server.
+
+Data Policy
+The use of BBSO Ha images for public education efforts and non-commercial purposes
+is strongly encouraged and requires no expressed authorization.
+     If you use the data or some product based on the data we ask that you include
+an acknowledgment of the Big Bear Solar Observatory, New Jersey Institute of Technology.
+     Since we are interested in the work that other people do with our data, we also
+would like to request a sample copy, reference, URL, etc., depending on the type of publication.
+
+Thank you,
+Vasyl Yurchyshyn and BBSO Staff
