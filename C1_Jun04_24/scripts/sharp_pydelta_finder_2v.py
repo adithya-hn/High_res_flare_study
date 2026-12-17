@@ -27,6 +27,7 @@ import matplotlib.pyplot as plt
 from sunpy.map import Map
 from astropy.io import fits
 import datetime as dt
+from astropy.time import Time
 import astropy.units as u
 from astropy.coordinates import SkyCoord
 from scipy import stats
@@ -48,7 +49,7 @@ from sunpy.physics.differential_rotation import solar_rotate_coordinate
 
 import transient_contours as tc # for saving contours
 
-Folder_path='../data/hmi/sharp_45/'
+Folder_path='../data/hmi/sharp/'
 results_path='../results/pydelta_tracker'
 
 os.makedirs(results_path+'/continuum',exist_ok=True)
@@ -88,6 +89,8 @@ colors_set = [ "red", "blue", "green", "yellow", "white","khaki","gold", "purple
 tot_colors = len(colors_set)
 c_pool=itertools.cycle(colors_set)  # Create an infinite cycle of colors
 centroid_track=[]
+t1=0
+t2=0
 for i in range(len(cfname)):
     print('Processing file: [ {}/{} ]  '.format(i+1, len(cfname)),os.path.basename(cfname[i]))
     try:
@@ -96,6 +99,7 @@ for i in range(len(cfname)):
         m_patch_str='hmi.m_45s.'+c_trec[0:4]+c_trec[5:7]+c_trec[8:10]+'_'+c_trec[11:13]+c_trec[14:16]+c_trec[17:19]+'_TAI.2.magnetogram.fits'
         # print('Magnetogram file:', m_patch_str)
         m_patch=Map(Folder_path+m_patch_str) #m_map_sq[i]
+        
     except:
         print(f"Index error for file: {cfname[i]}")
         continue
@@ -112,7 +116,8 @@ for i in range(len(cfname)):
     except Exception as e:
         print(f"Error processing file {cfname[i]}: {e}")
         continue
-    
+    t1=Time(c_trec)
+    print(Time)
     # # umb_label_img=measure.label(umb_mask)
     # footprint = morphology.disk(radius=1)
     # pum_mask = morphology.binary_closing(pum_mask, footprint=footprint)
