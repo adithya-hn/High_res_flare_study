@@ -1,0 +1,8 @@
+Pair U0003(+)/U0010(-), 160 common frames, position = weighted
+  G_M  2.97e+05 - 6.3e+05 Wb/m, d 5.38 - 7.88 Mm, distance-fit minimum: none (diverging/no minimum)
+WG_M, R = 1.5 deg: 160 frames, 3 (+) / 1 (-) umbrae (median)
+  WG_M 9.02e+05 - 1.62e+06 Wb/m, d_pn 3.46 - 5.30 Mm, distance-fit minimum: none (diverging/no minimum)
+G_M : flare 09:04:00  max 6.3e+05 Wb/m at 07:01:30, at onset 3e+05 Wb/m, drop 52.4 %
+WG_M: flare 09:04:00  max 1.62e+06 Wb/m at 07:47:15, at onset 9.35e+05 Wb/m, drop 42.2 %
+    K15 S = a*WGmax + b (single fit): 6.23e-05 W/m^2  (indicative only)
+    K15 S = a*WGmax + b (all fit): 5.87e-05 W/m^2  (indicative only)

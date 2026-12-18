@@ -14,6 +14,7 @@ from sunpy.map import Map
 import matplotlib.pyplot as plt
 import numpy.ma as ma
 import os
+import astropy.units as u
 
 def load_cube(path):
     d = np.load(path)
@@ -89,7 +90,7 @@ if __name__ == "__main__":
 
     cube = load_cube('../results/aia_1600/event_mask_cube.npz')
     occ = stack(cube, "2022-10-19T18:59", "2022-10-19T21:40")
-    ref_file='/media/adithya/Adi_disk4/High_res_flare/C6_Oct06_22/data/aia/1600/aia.lev1_uv_24s.2022-10-19T185952Z.1600.image_lev1.fits'
+    ref_file='../data/aia/1600/aia.lev1_uv_24s.2022-10-19T185952Z.1600.image_lev1.fits'
     m = to_map(occ, ref_file)
     m.save(f'../results/aia_1600/stack_occ_{os.path.basename(ref_file).split(".")[0]}.fits', overwrite=True)
     # m.peek()
@@ -103,5 +104,20 @@ if __name__ == "__main__":
     fig.colorbar(im, ax=ax)
     ax.set_title('Stacked Occurrence Mask') 
     plt.savefig(f'../results/aia_1600/stack_occ_{os.path.basename(ref_file).split(".")[0]}.png', dpi=400)
+    plt.show()
+
+    
+    fig=plt.figure(figsize=(8, 8))
+    ax=fig.add_subplot(projection=ref_map)
+    # ref_map.plot(clip_interval=(0.5, 99.999) * u.percent)
+    ref_map.plot(vmin=0, vmax=1000)
+    ax.set_title('Reference Map')
+    mask_events = np.ma.masked_invalid(np.ma.masked_less_equal(occ, 0))
+    im=ax.imshow(mask_events, origin='lower', cmap='rainbow', alpha=0.5)
+    fig.colorbar(im, ax=ax)
+    ax.set_title('Stacked Occurrence Mask') 
+    ax.set_xlim(1450, 1650)
+    ax.set_ylim(1530, 1700)
+    plt.savefig(f'../results/aia_1600/stack_occ_{os.path.basename(ref_file).split(".")[0]}_roi.png', dpi=300)
     plt.show()
 

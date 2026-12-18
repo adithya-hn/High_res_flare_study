@@ -47,8 +47,8 @@ warnings.filterwarnings("ignore", category=AIApyUserWarning)
 # --------------------------------------------------------------------------
 # Configuration
 # --------------------------------------------------------------------------
-PROJECT_PATH = "/home/adi/Desktop/aia_transient_detection"
-CASE_STUDY = "C6_Oct06_22"
+PROJECT_PATH = "/media/adi/Adi_hdd5/High_res_flare_study"
+CASE_STUDY = "C6_Oct19_22"
 
 THRESH_FACTOR = 5.0      # threshold = THRESH_FACTOR * median(disc intensity)
 MIN_AREA_PIX = 10        # minimum event area in pixels (~3.6 arcsec^2 at 0.6"/px)
@@ -57,8 +57,8 @@ CONNECTIVITY = 2         # 8-connectivity for labelling
 
 MAKE_FRAME_PLOTS = True
 # PLOT_EVERY = 1          # plot every Nth frame
-PLOT_XLIM = (1000, 3000) # pixel window for the diagnostic plots
-PLOT_YLIM = (1000, 3000)
+PLOT_XLIM = (1450, 1650) # pixel window for the diagnostic plots
+PLOT_YLIM = (1530, 1700)
 
 DATA_DIR = os.path.join(PROJECT_PATH, CASE_STUDY, "data", "aia", "1600")
 OUT_DIR = os.path.join(PROJECT_PATH, CASE_STUDY, "results", "aia_1600")

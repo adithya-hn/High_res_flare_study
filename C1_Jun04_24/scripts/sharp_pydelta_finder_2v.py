@@ -26,7 +26,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from sunpy.map import Map
 from astropy.io import fits
-import datetime as dt
+from datetime import datetime, timedelta
 from astropy.time import Time
 import astropy.units as u
 from astropy.coordinates import SkyCoord
@@ -46,10 +46,12 @@ from sunpy.coordinates import RotatedSunFrame
 from sunpy.coordinates import Helioprojective, SphericalScreen, propagate_with_solar_surface
 from sunpy.physics.differential_rotation import differential_rotate
 from sunpy.physics.differential_rotation import solar_rotate_coordinate
+from sunpy.sun.models import differential_rotation as diff_rot  # (old name: sunpy.physics.differential_rotation.diff_rot)
+from scipy.optimize import linear_sum_assignment
 
 import transient_contours as tc # for saving contours
 
-Folder_path='../data/hmi/sharp/'
+Folder_path='../data/hmi/sharp_45/'
 results_path='../results/pydelta_tracker'
 
 os.makedirs(results_path+'/continuum',exist_ok=True)
@@ -82,7 +84,67 @@ pesz     = 10       # smoothing kernel size for expected penumbra estimation
 save_magnetogram=True
 save_continuum=True
 save_cropped_region=False
+
+#-----Tracking params-----------
+max_track_sep = 0.3  # deg; max distance between predicted (diff-rotated) and observed centroid to be the same umbra
+max_gap       = 3    # frames an umbra may go undetected before its ID is retired
 #-------------------------------
+
+tracks = {}          # track_id -> dict(lon, lat, pol, area, time, missed) : last known state of each umbra
+next_track_id = 1
+
+def match_umbrae(det_lon, det_lat, det_pol, t_now):
+    """
+    Assign persistent track IDs to the umbrae detected in the current frame.
+    1. every live track (umbra seen in previous frames) is differentially rotated
+       from its last-seen time to t_now (Stonyhurst lon shift, synodic rate)
+    2. cost = heliographic distance between predicted and observed centroid;
+       pairs with different polarity or distance > max_track_sep are forbidden
+    3. optimal one-to-one assignment (Hungarian algorithm)
+    4. matched -> keep old ID, unmatched detection -> new ID,
+       unmatched track -> kept for up to max_gap frames, then dropped
+    Returns an array of track IDs, one per detection.
+    """
+    global next_track_id
+    n_det = len(det_lon)
+    ids = np.full(n_det, -1, dtype=int)
+    tids = list(tracks.keys())
+    BIG = 1e6
+
+    if tids and n_det:
+        tr = [tracks[k] for k in tids]
+        dt = np.array([(t_now - p['time']).total_seconds() for p in tr]) * u.s
+        tr_lat = np.array([p['lat'] for p in tr])
+        tr_lon = np.array([p['lon'] for p in tr])
+        tr_pol = np.array([p['pol'] for p in tr])
+        # predicted position at t_now (Stonyhurst is Earth-fixed -> synodic rotation)
+        pred_lon = tr_lon + diff_rot(dt, tr_lat * u.deg, frame_time='synodic').to_value(u.deg)
+
+        dlon = (det_lon[None, :] - pred_lon[:, None]) * np.cos(np.deg2rad(det_lat[None, :]))
+        dlat = det_lat[None, :] - tr_lat[:, None]
+        cost = np.hypot(dlon, dlat)                                  # shape (n_tracks, n_det)
+        cost[tr_pol[:, None] != det_pol[None, :]] = BIG              # polarity must match
+        cost[~np.isfinite(cost) | (cost > max_track_sep)] = BIG     # too far / off-disk
+
+        rows, cols = linear_sum_assignment(cost)
+        for r, c in zip(rows, cols):
+            if cost[r, c] < BIG:
+                ids[c] = tids[r]
+
+    # update matched tracks / age unmatched ones
+    matched = set(ids[ids > 0].tolist())
+    for k in tids:
+        if k not in matched:
+            tracks[k]['missed'] += 1
+            if tracks[k]['missed'] > max_gap:
+                del tracks[k]
+    # new IDs for unmatched detections, then store the current state
+    for j in range(n_det):
+        if ids[j] < 0:
+            ids[j] = next_track_id
+            next_track_id += 1
+        tracks[ids[j]] = dict(lon=det_lon[j], lat=det_lat[j], pol=det_pol[j], time=t_now, missed=0)
+    return ids
 
 
 colors_set = [ "red", "blue", "green", "yellow", "white","khaki","gold", "purple", "pink", "brown", "lime", "black"]
@@ -99,6 +161,7 @@ for i in range(len(cfname)):
         m_patch_str='hmi.m_45s.'+c_trec[0:4]+c_trec[5:7]+c_trec[8:10]+'_'+c_trec[11:13]+c_trec[14:16]+c_trec[17:19]+'_TAI.2.magnetogram.fits'
         # print('Magnetogram file:', m_patch_str)
         m_patch=Map(Folder_path+m_patch_str) #m_map_sq[i]
+        t1=datetime.strptime(c_trec, "%Y.%m.%d_%H:%M:%S.%f_TAI")
         
     except:
         print(f"Index error for file: {cfname[i]}")
@@ -116,16 +179,17 @@ for i in range(len(cfname)):
     except Exception as e:
         print(f"Error processing file {cfname[i]}: {e}")
         continue
-    t1=Time(c_trec)
-    print(Time)
+    if i==0:
+        t2=t1
+    
     # # umb_label_img=measure.label(umb_mask)
     # footprint = morphology.disk(radius=1)
     # pum_mask = morphology.binary_closing(pum_mask, footprint=footprint)
     # umb_pos_mask = morphology.binary_closing(umb_pos_mask, footprint=footprint)
     # umb_neg_mask = morphology.binary_closing(umb_neg_mask, footprint=footprint)
-    pum_label_img=measure.label(pum_mask,connectivity=1)
-    umb_pos_label=measure.label(umb_pos_mask,connectivity=1)
-    umb_neg_label=measure.label(umb_neg_mask,connectivity=1)
+    pum_label_img=measure.label(pum_mask,connectivity=2)
+    umb_pos_label=measure.label(umb_pos_mask,connectivity=2)
+    umb_neg_label=measure.label(umb_neg_mask,connectivity=2)
 
     tab_pum  = tc.mask_to_contours(pum_label_img, m_patch)
     tab_um_pos=tc.mask_to_contours(umb_pos_label,m_patch)
@@ -166,8 +230,20 @@ for i in range(len(cfname)):
         # sign of the mean signed field inside the region (regionprops intensity is abs(B), so it can't give polarity)
         return 1 if np.mean(m_patch.data[region.coords[:, 0], region.coords[:, 1]]) > 0 else -1
 
-    umb_reg_props=measure.regionprops(umb_label_img,intensity_image=m_patch.data)#Getting properties of umbras 
-    pum_reg_props=measure.regionprops(pum_label_img,intensity_image=m_patch.data)#Getting properties of penumbras 
+    umb_reg_props=measure.regionprops(umb_label_img,intensity_image=m_patch.data)#Getting properties of umbras
+    pum_reg_props=measure.regionprops(pum_label_img,intensity_image=m_patch.data)#Getting properties of penumbras
+
+    # ---- tracking: give each umbra the ID it had in the previous frame(s) ----
+    trk_regs = [r for r in umb_reg_props if r.area >= minsize]
+    label2track = {}
+    if trk_regs:
+        cy, cx = np.array([r.centroid_weighted for r in trk_regs]).T
+        hgs = c_patch.pixel_to_world(cx*u.pix, cy*u.pix).transform_to('heliographic_stonyhurst')
+        trk_ids = match_umbrae(hgs.lon.to_value(u.deg), hgs.lat.to_value(u.deg),
+                               np.array([region_polarity(r) for r in trk_regs]), t1)
+        label2track = {r.label: int(tid) for r, tid in zip(trk_regs, trk_ids)}
+    else:
+        match_umbrae(np.array([]), np.array([]), np.array([]), t1)  # still age the tracks
 
     print('Number penumbras detected: ', np.max(pum_label_img))
     print('Number umbras detected: ', np.max(umb_label_img))
@@ -193,8 +269,11 @@ for i in range(len(cfname)):
     condition_1=[]
     condition_2=[] #opposit polarity angular sepration of 2 deg with in same penumbra
     condition_3=[] #opposite polarity angular separation of less than 2deg with out sharing same penumbra
+    c_companians=[]#all umbras with in less than 2 deg for umbra 
     delta_count=0
     umb_drot_centroid=[]
+    umb_com_hstony=[] # geometric centre of mass (all umbral pixels equal weight), Stonyhurst lon/lat
+    umb_com_pix=[]    # same, pixel (row, col)
     #checking each umbra region for its area and polarity and if it is inside any penumbra and making catalogue (csv) of umbras and penumbras
     center_coord = c_patch.center
     p1=center_coord.transform_to('heliographic_stonyhurst')
@@ -218,9 +297,9 @@ for i in range(len(cfname)):
     ax.imshow(overlay, origin='lower',alpha=0.5)
     for reg in umb_reg_props:
         reg_area=reg.area
-        if reg_area>=10:
+        if reg_area>=minsize:
             y, x = reg.centroid
-            ax.text(x, y, str(reg.label), color='white', fontsize=3, ha='center', clip_on=True)
+            ax.text(x, y, str(label2track[reg.label]), color='white', fontsize=3, ha='center', clip_on=True)
             umb_area.append(reg_area)
             sel_um.append(reg)
             umb_centroid.append(reg.centroid_weighted)
@@ -228,8 +307,15 @@ for i in range(len(cfname)):
             umb_hproj_coords=c_patch.pixel_to_world(um_x_pix, um_y_pix)
             umb_stony_coords=umb_hproj_coords.transform_to('heliographic_stonyhurst')
             umb_hstony_coords.append((umb_stony_coords.lon.to('deg').value, umb_stony_coords.lat.to('deg').value))
+            com_r, com_c = reg.centroid  # centre of mass (unweighted) -> used by korsos_gradient.py
+            umb_com = c_patch.pixel_to_world(com_c*u.pixel, com_r*u.pixel).transform_to('heliographic_stonyhurst')
+            umb_com_hstony.append((umb_com.lon.to_value(u.deg), umb_com.lat.to_value(u.deg)))
+            umb_com_pix.append((com_r, com_c))
             umb_drot_centroid.append(umb_hproj_coords)
             umb_B.append(np.sum(reg.image_intensity)) #total count inside the umbra
+            trk_id = label2track[reg.label]  # persistent ID across frames
+
+
 
             if region_polarity(reg)>0:
                 ump.append(reg)
@@ -255,7 +341,7 @@ for i in range(len(cfname)):
                         
                     # print('Umbral region {} is inside penumbral region {}'.format(reg.label, pum.label))
                     pmb_id.append(f'P{pum.label:03}')
-                    umb_id.append(f'U{reg.label:03}')
+                    umb_id.append(f'U{trk_id:04}')
                     pmb_centroid.append(pum.centroid_weighted)
                     pmb_area.append(pum.area)
                     pmb_B.append(np.sum(pum.image_intensity))
@@ -303,7 +389,7 @@ for i in range(len(cfname)):
                         delta_companions.append(0)
             if penumbra_found==0: #no penumbra, pores
                 # print('Umbral region {} is not inside any penumbral region'.format(reg.label))
-                umb_id.append(f'U{reg.label:03}')
+                umb_id.append(f'U{trk_id:04}')
                 # umb_hstony_coords.append((c_patch.pixel_to_world(reg.centroid_weighted[1]*u.pixel, reg.centroid_weighted[0]*u.pixel).Lon.to(u.arcsec).value, c_patch.pixel_to_world(reg.centroid_weighted[1]*u.pixel, reg.centroid_weighted[0]*u.pixel).Lat.to(u.arcsec).value))
                 pmb_pol.append(np.nan)
                 pmb_id.append(np.nan)
@@ -335,12 +421,13 @@ for i in range(len(cfname)):
                         ax.plot([u1[0],u2[0]],[u1[1],u2[1]],colors_set[col_idx_],linewidth=1.5,alpha=0.2)
                         ax.text(mid_u_x,mid_u_y,round(ang_dist,1),color='k',fontsize=3, clip_on=True)
                         # ax.add_patch(plt.Circle((mid_u_x, mid_u_y), pixel_length.value/2, color=colors_set[col_idx_], fill=False, linewidth=0.5))
+                        
                    
 
             centroid_track.append({"world_coord":umb_hproj_coords})
     np.savetxt(results_path+f'/umbra_catalogue_{os.path.basename(cfname[i])[:36]}.csv', np.column_stack(
-        [umb_id, umb_pol, umb_hstony_coords,umb_area,umb_B,pmb_id,pmb_pol,pmb_hstony_coords,pmb_area,pmb_B,condition_1,condition_2,umb_centroid,pmb_area,pmb_centroid, delta_companions]),
-    header='Umbra_ID,Umbra_Polarity,Umbra_HSTONY_Coords_Tx,Umbra_HSTONY_Coords_Ty,Umbra_Area,Umbra_BzTot,Penumbra_ID,Penumbra_Polarity,Penumbra_HSTONY_Coords_Tx,Penumbra_HSTONY_Coords_Ty,Penumbra_Area,Penumbra_bzTot,Condition_1,Condition_2,Umbra_Centroid_x,Umbra_Centroid_y,Penumbra_Area,Penumbra_Centroid_x,Penumbra_Centroid_y,Delta_Companions',comments='', delimiter=',', fmt='%s')
+        [umb_id, umb_pol, umb_hstony_coords,umb_area,umb_B,pmb_id,pmb_pol,pmb_hstony_coords,pmb_area,pmb_B,condition_1,condition_2,umb_centroid,pmb_area,pmb_centroid, delta_companions, umb_com_hstony, umb_com_pix]),
+    header='Umbra_ID,Umbra_Polarity,Umbra_HSTONY_Coords_Tx,Umbra_HSTONY_Coords_Ty,Umbra_Area,Umbra_BzTot,Penumbra_ID,Penumbra_Polarity,Penumbra_HSTONY_Coords_Tx,Penumbra_HSTONY_Coords_Ty,Penumbra_Area,Penumbra_bzTot,Condition_1,Condition_2,Umbra_Centroid_x,Umbra_Centroid_y,Penumbra_Area,Penumbra_Centroid_x,Penumbra_Centroid_y,Delta_Companions,Umbra_CoM_Lon,Umbra_CoM_Lat,Umbra_CoM_row,Umbra_CoM_col',comments='', delimiter=',', fmt='%s')
    
     # nonzero_umbralmask=np.argwhere(umb_mask>0.5)
     # ymin, xmin = nonzero_umbralmask.min(axis=0) # Get bounding box
@@ -423,6 +510,7 @@ for i in range(len(cfname)):
         plt.savefig(results_path+f'/drot_track_path.png', dpi=300,) 
         plt.close()
 
+    t2=t1
 
     print('==========================::::=============================')
 # save this as .txt file

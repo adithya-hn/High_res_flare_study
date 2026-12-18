@@ -14,6 +14,7 @@ from sunpy.map import Map
 import matplotlib.pyplot as plt
 import numpy.ma as ma
 import os
+import astropy.units as u
 
 def load_cube(path):
     d = np.load(path)
@@ -108,7 +109,7 @@ if __name__ == "__main__":
     ref_map = Map(ref_file)
     fig=plt.figure(figsize=(8, 8))
     ax=fig.add_subplot(projection=ref_map)
-    ref_map.plot()
+    ref_map.plot(clip_interval=(0.5, 99.999) * u.percent)
     ax.set_title('Reference Map')
     mask_events = np.ma.masked_invalid(np.ma.masked_less_equal(occ, 0))
     im=ax.imshow(mask_events, origin='lower', cmap='rainbow', alpha=0.5)

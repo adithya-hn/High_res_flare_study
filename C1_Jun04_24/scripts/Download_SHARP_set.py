@@ -27,13 +27,12 @@ import pathlib
 client = drms.Client()
 
 dwld_fpath = '../data/hmi/sharp'
-dwld_fpath = '../test_hifer'
 os.makedirs(dwld_fpath, exist_ok=True)
 email_id = 'adithyabhattsringeri@gmail.com'
 
-start_time = '2024-03-19 23:24:00'
-end_time =   '2024-03-19 23:25:00'
-Harp_num=10976
+start_time = '2024-06-01 00:00:00'
+end_time =   '2024-06-04 12:00:00'
+Harp_num=11297
 except_fl=[]
 
 series = a.jsoc.Series('hmi.sharp_cea_720s')
