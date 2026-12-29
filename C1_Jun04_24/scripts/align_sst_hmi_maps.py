@@ -20,6 +20,7 @@ from sunpy.map import Map
 from sunpy.coordinates import frames
 from sst_hmi_coalign import SSTFrame, coalign_sst_to_hmi, residual_check, plot_check  # same folder
 import os
+import pandas as pd
 
 HMI_DIR = '../data/hmi/sharp_45/'
 SST_FILE = '../data/sst/nb_6173_2024_06_04T07_45.fits'
@@ -34,6 +35,8 @@ c_map_sq = Map(cfname, sequence=True)
 c_dates = Time([cmap.date for cmap in c_map_sq.maps])
 
 # ---------------------------------------------------------------- SST ------
+
+shift_log=[]
 
 def read_sst_chunk(SST_FILE,scan,stokes,tun):
     with fits.open(SST_FILE) as hdul:
@@ -98,7 +101,7 @@ for i in range (81):
             time_diff = np.abs((c_dates - m.date).to_value('s'))
             closest_idx = np.argmin(time_diff)
             hmi_map = c_map_sq.maps[closest_idx]
-            print(f"HMI {hmi_map.date.isot}: {time_diff[closest_idx]:.1f} s from SST")
+            # print(f"HMI {hmi_map.date.isot}: {time_diff[closest_idx]:.1f} s from SST")
 
             # ------------------------------------------- fit SST to HMI (4 parameters) --
             # FIX (v2): phase correlation can lock onto the wrong peak or leave ~1" biases on
@@ -107,18 +110,33 @@ for i in range (81):
             # correlation instead, comparing only pixels inside the SST field.
             frame = SSTFrame(img, obstime, xc, yc, s, rot, hdr)
             res = coalign_sst_to_hmi(frame, hmi_map, sst_fwhm=HMI_FWHM, instrument="CRISP")
-            # print("fit:", res.summary())
+            print("fit:", res.summary())
 
             m_aligned = res.sst_map
             m_aligned.meta["wavelnth"] = wave.to_value(u.nm)
             m_aligned.meta["waveunit"] = "nm"
             out = f"{OUT_DIR}/nb_6173_t{tun}_s{scan}_{m.date.datetime:%Y%m%d_%H%M%S}_hmialigned.fits"
             m_aligned.save(out, overwrite=True)
-            print("wrote", out)
+            # print("wrote", out)
 
             # ------------------------------------------------------------- check -------
             # Independent check: offset vs HMI measured around each pore / umbra separately.
             # A good alignment gives offsets of ~0.1-0.2" for every feature.
             residual_check(m_aligned, hmi_map)
             plot_check(res, out.replace('.fits', '_check.png'))
-            print(res.dsx,res.dy,res.rot,)
+            print('========================> [ ',i ,j ,' ] <=====================================' )
+            shift_log.append({
+                 'obs_date':obstime,
+                 'scan': i,
+                 'tun':j,
+                 'wave':wave.value,
+                 'dx':res.dx,
+                 'dy':res.dy,
+                 'rot':res.rot,
+                 'scale':res.scale_factor,
+                 'corr':res.corr_after,
+                 'CentreTx':res.center.Tx.value,
+                 'CentreTy':res.center.Ty.value})
+
+            cat = pd.DataFrame(shift_log)
+            cat.to_csv(os.path.join(OUT_DIR, "shift_log.csv"), index=False)
