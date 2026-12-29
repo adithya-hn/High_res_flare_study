@@ -47,7 +47,7 @@ warnings.filterwarnings("ignore", category=AIApyUserWarning)
 # --------------------------------------------------------------------------
 # Configuration
 # --------------------------------------------------------------------------
-PROJECT_PATH = "/home/adi/Desktop/aia_transient_detection"
+PROJECT_PATH = "/media/adi/Adi_hdd5/High_res_flare_study/"
 CASE_STUDY = "C7_Mar26_24"
 
 THRESH_FACTOR = 5.0      # threshold = THRESH_FACTOR * median(disc intensity)
@@ -57,12 +57,12 @@ CONNECTIVITY = 2         # 8-connectivity for labelling
 
 MAKE_FRAME_PLOTS = True
 # PLOT_EVERY = 1          # plot every Nth frame
-PLOT_XLIM = (1000, 3000) # pixel window for the diagnostic plots
-PLOT_YLIM = (1000, 3000)
+PLOT_XLIM = (2150, 3100) # pixel window for the diagnostic plots
+PLOT_YLIM = (1450, 1950)
 
-DATA_DIR = os.path.join(PROJECT_PATH, CASE_STUDY, "data", "aia", "1600")
-OUT_DIR = os.path.join(PROJECT_PATH, CASE_STUDY, "results", "aia_1600")
-CONTOUR_DIR = os.path.join(OUT_DIR, "contours")
+DATA_DIR = '../data/aia/1600'#os.path.join(PROJECT_PATH, CASE_STUDY, "data", "aia", "1600")
+OUT_DIR = '../results/aia_1600' #os.path.join(PROJECT_PATH, CASE_STUDY, "results", "aia_1600")
+CONTOUR_DIR = '../results/aia_1600/contours' #os.path.join(OUT_DIR, "contours")
 
 
 # --------------------------------------------------------------------------

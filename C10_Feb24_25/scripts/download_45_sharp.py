@@ -43,8 +43,8 @@ for i in range(len(sharp_files)-1):
     cutout = a.jsoc.Cutout(bottom_left=bottom_left, top_right=top_right, tracking=False)
     result = Fido.search(
         a.Time(ctime, ntime),
-        a.jsoc.Series('hmi.ic_45s'), #a.jsoc.Series('hmi.M_45s'),
-        a.jsoc.Notify("adithyabhattsringeri@gmail.com"),cutout,)
+        a.jsoc.Series('hmi.M_45s'), # a.jsoc.Series('hmi.ic_45s'), #a.jsoc.Series('hmi.M_45s'),
+        a.jsoc.Notify("hnadithyasringeri@gmail.com"),cutout,)
     print(result)
     dwld_fl= Fido.fetch(result,path=dwld_fpath,overwrite=True)
 print('=====================================================================')

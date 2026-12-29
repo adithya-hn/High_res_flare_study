@@ -179,9 +179,6 @@ for i in range(len(cfname)):
     except Exception as e:
         print(f"Error processing file {cfname[i]}: {e}")
         continue
-    if i==0:
-        t2=t1
-    
     # # umb_label_img=measure.label(umb_mask)
     # footprint = morphology.disk(radius=1)
     # pum_mask = morphology.binary_closing(pum_mask, footprint=footprint)
@@ -254,6 +251,7 @@ for i in range(len(cfname)):
     pmb_centroid=[]
     umb_hstony_coords=[]
     pmb_hstony_coords=[]
+    umb_drot_coords=[]
     um_label=[]
     ump=[] #positive umbra
     umn=[] #negative umbra
@@ -311,9 +309,12 @@ for i in range(len(cfname)):
             umb_com = c_patch.pixel_to_world(com_c*u.pixel, com_r*u.pixel).transform_to('heliographic_stonyhurst')
             umb_com_hstony.append((umb_com.lon.to_value(u.deg), umb_com.lat.to_value(u.deg)))
             umb_com_pix.append((com_r, com_c))
-            umb_drot_centroid.append(umb_hproj_coords)
+            # umb_drot_centroid.append(umb_hproj_coords)
             umb_B.append(np.sum(reg.image_intensity)) #total count inside the umbra
             trk_id = label2track[reg.label]  # persistent ID across frames
+            umb_drot=solar_rotate_coordinate(umb_stony_coords, time=ref_c_map.date)
+            umb_drot_coords.append((umb_drot.lon.to('deg').value,umb_drot.lat.to('deg').value))
+            # print(umb_drot_coords[-1],umb_hstony_coords[-1])
 
 
 
@@ -426,8 +427,8 @@ for i in range(len(cfname)):
 
             centroid_track.append({"world_coord":umb_hproj_coords})
     np.savetxt(results_path+f'/umbra_catalogue_{os.path.basename(cfname[i])[:36]}.csv', np.column_stack(
-        [umb_id, umb_pol, umb_hstony_coords,umb_area,umb_B,pmb_id,pmb_pol,pmb_hstony_coords,pmb_area,pmb_B,condition_1,condition_2,umb_centroid,pmb_area,pmb_centroid, delta_companions, umb_com_hstony, umb_com_pix]),
-    header='Umbra_ID,Umbra_Polarity,Umbra_HSTONY_Coords_Tx,Umbra_HSTONY_Coords_Ty,Umbra_Area,Umbra_BzTot,Penumbra_ID,Penumbra_Polarity,Penumbra_HSTONY_Coords_Tx,Penumbra_HSTONY_Coords_Ty,Penumbra_Area,Penumbra_bzTot,Condition_1,Condition_2,Umbra_Centroid_x,Umbra_Centroid_y,Penumbra_Area,Penumbra_Centroid_x,Penumbra_Centroid_y,Delta_Companions,Umbra_CoM_Lon,Umbra_CoM_Lat,Umbra_CoM_row,Umbra_CoM_col',comments='', delimiter=',', fmt='%s')
+        [umb_id, umb_pol, umb_hstony_coords,umb_drot_coords,umb_area,umb_B,pmb_id,pmb_pol,pmb_hstony_coords,pmb_area,pmb_B,condition_1,condition_2,umb_centroid,pmb_area,pmb_centroid, delta_companions, umb_com_hstony, umb_com_pix]),
+    header='Umbra_ID,Umbra_Polarity,Umbra_HSTONY_Coords_Tx,Umbra_HSTONY_Coords_Ty,Umbra_Drot_Coord_Lon,Umbra_Drot_Coord_Lat,Umbra_Area,Umbra_BzTot,Penumbra_ID,Penumbra_Polarity,Penumbra_HSTONY_Coords_Tx,Penumbra_HSTONY_Coords_Ty,Penumbra_Area,Penumbra_bzTot,Condition_1,Condition_2,Umbra_Centroid_x,Umbra_Centroid_y,Penumbra_Area,Penumbra_Centroid_x,Penumbra_Centroid_y,Delta_Companions,Umbra_CoM_Lon,Umbra_CoM_Lat,Umbra_CoM_row,Umbra_CoM_col',comments='', delimiter=',', fmt='%s')
    
     # nonzero_umbralmask=np.argwhere(umb_mask>0.5)
     # ymin, xmin = nonzero_umbralmask.min(axis=0) # Get bounding box
@@ -438,9 +439,6 @@ for i in range(len(cfname)):
     count_min=np.where(c_patch.data==np.nanmin(np.array(c_patch.data)))
     ymin, xmin = count_min[0][0]-100,count_min[1][0]-200
     ymax, xmax = count_min[0][0]+120,count_min[1][0]+200
-
-    
-    print('....>',xmin,ymin,xmax,ymax)
 
     for contour in pm_contours:
         ax.plot(contour[:, 1], contour[:, 0],'tab:orange' , linewidth=0.5)
@@ -509,8 +507,6 @@ for i in range(len(cfname)):
         ax.set_ylim(ref_c_map.world_to_pixel(bottom_left)[1].value,ref_c_map.world_to_pixel(top_right)[1].value)
         plt.savefig(results_path+f'/drot_track_path.png', dpi=300,) 
         plt.close()
-
-    t2=t1
 
     print('==========================::::=============================')
 # save this as .txt file

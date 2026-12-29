@@ -62,7 +62,7 @@ mfname=sorted(glob.glob(Folder_path+'*.magnetogram.fits'))
 print('Continuum files:', len(cfname))
 print('Magnetogram files:', len(mfname))
 # roi_coords=[-418,203,100,100] #heliographic roi cen tx, ty and width and height of the roi to be expolored in arc-sec
-c_map_sq=Map(cfname,sequence=True)
+c_map_sq=Map(cfname,sequence=True) #helps in time sequence ordering
 m_map_sq=Map(mfname,sequence=True)
 # m_map_sq.peek()
 # plt.show()
@@ -161,19 +161,22 @@ for i in range(len(cfname)):
     c_patch=c_map_sq[i]
     c_trec=c_patch.meta['T_REC']
     m_patch_str=str(os.path.basename(cfname[i]))[:-14]+'magnetogram.fits'
-    print(m_patch_str)
     # m_patch_str='hmi.sharo_720s.'+c_trec[0:4]+c_trec[5:7]+c_trec[8:10]+'_'+c_trec[11:13]+c_trec[14:16]+c_trec[17:19]+'_TAI.2.magnetogram.fits'
-    #hmi.sharp_720s.11297.20240601_002400_TAI.magnetogram.fits
-    # /media/adi/Adi_hdd5/High_res_flare_study/C1_Jun04_24/data/hmi/sharp/hmi.sharp_720s.11297.20240604_114800_TAI.continuum.fits
-    # print('Magnetogram file:', m_patch_str)
     m_patch=Map(Folder_path+m_patch_str) #m_map_sq[i]
     t1=datetime.strptime(c_trec, "%Y.%m.%d_%H:%M:%S.%f_TAI")
-    
-        
+    # if 'crota2' in c_patch.meta:
+    #     print("CROTA2:", c_patch.meta['crota2'])
+    # else:
+    #     print("CROTA2 is not present in the header")
+    # print('before',c_patch.meta['crota2'],m_patch.meta['crota2'])
+    if c_patch.meta['crota2']>3:
+        c_patch=c_patch.rotate(order=3)
+    if m_patch.meta['crota2']>3:
+        m_patch=m_patch.rotate(order=3)
     # except:
     #     print(f"Index error for file: {cfname[i]}")
     #     continue
-    
+    # print(c_patch.meta['crota2'],m_patch.meta['crota2'])
     try:
         qs_val=stats.mode((c_patch.data.astype(int)).flatten())[0] #mode basically histgram peak with out binning
         c_patch_norm=c_patch.data/qs_val
@@ -198,6 +201,8 @@ for i in range(len(cfname)):
     pum_label_img=measure.label(pum_mask,connectivity=2)
     umb_pos_label=measure.label(umb_pos_mask,connectivity=2)
     umb_neg_label=measure.label(umb_neg_mask,connectivity=2)
+    plt.imshow(c_patch_norm)
+    plt.show()
 
     tab_pum  = tc.mask_to_contours(pum_label_img, m_patch)
     tab_um_pos=tc.mask_to_contours(umb_pos_label,m_patch)

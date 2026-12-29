@@ -1,4 +1,20 @@
 
+
+"""
+@Author      : Adithya H N
+@Created On  : 2026-12-22
+@Last Updated: 2026-12-22
+@Project     : High_res_flare_precursor
+@Version     : 2.0
+
+@Description
+-----------
+Brief description:
+Script to download the SHARP data for the any case from master case log file
+automated to downlaod for any case data download with the case ID
+"""
+
+
 import os
 import timeit
 import numpy as np
@@ -26,20 +42,20 @@ import pathlib
 
 client = drms.Client()
 
-dwld_fpath = '../data/hmi/sharp'
+case_id=5
+df_=pd.read_csv('../../case_details.csv')
 
+df=df_.loc[df_['case']==case_id]
+dwld_fpath = '../data/hmi/sharp'
 os.makedirs(dwld_fpath, exist_ok=True)
 email_id = 'adithyabhattsringeri@gmail.com'
 
-start_time = '2024-10-17 18:30:00'
-end_time =   '2024-10-17 21:30:00'
-Harp_num=12086
+t1 = Time(df['obs_start'].values[0], scale='utc', format='isot')
+t2 = Time(df['obs_end'].values[0], scale='utc', format='isot')
+Harp_num=df['harp'].values[0]
 except_fl=[]
-
 series = a.jsoc.Series('hmi.sharp_cea_720s')
-t1=Time(start_time)  #ts_str-timedelta(hours=6.5)
-t2=Time(end_time)    #ts_str-timedelta(hours=1)
-
+print(f'Downloading SHARP data for case #:{case_id} between {t1} - {t2} ||  HARP: {Harp_num}')
 
 try:
     result = Fido.search(a.Time(t1, t2),series,a.jsoc.PrimeKey("HARPNUM", Harp_num),a.jsoc.Notify(email_id))

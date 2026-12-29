@@ -42,10 +42,7 @@ area_array=[]
 int_array=[]
 
 
-in_box = (
-    data['hpc_x_ref_arcsec'].between(box_bl[0], box_tr[0], inclusive='neither') &
-    data['hpc_y_ref_arcsec'].between(box_bl[1], box_tr[1], inclusive='neither')
-)
+in_box = (data['hpc_x_ref_arcsec'].between(box_bl[0], box_tr[0], inclusive='neither') &data['hpc_y_ref_arcsec'].between(box_bl[1], box_tr[1], inclusive='neither'))
 sub = data[in_box]
 
 # one row per frame, including frames with no events in the box
@@ -56,9 +53,11 @@ lc = (sub.groupby('frame')
               total_dn_s=('total_dn_s', 'sum'))
          .reindex(frame_times.index, fill_value=0))
 lc['time'] = Time(list(frame_times)).datetime
-
+lc.to_csv('../results/aiaLC_1600_fl_reg_1600.csv')
+fig=plt.figure(figsize=(6,3))
 plt.plot(lc['time'],lc['total_dn_s'])
-# plt.yscale('log')
-plt.savefig('1600_lc.png')
+plt.title('AIA Transients light curve')
+plt.yscale('log')
+plt.savefig('../results/1600_lc.png',dpi=300)
 plt.show()
 # print(lc)

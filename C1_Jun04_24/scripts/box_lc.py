@@ -10,12 +10,12 @@ plt.style.use('science')
 
 
 lc_folder = "../data/sst/lc"
-data_cube = fits.open("/media/adi/Adi_hdd5/High_res_flare_study/C1_Jun04_24/results/sst_events_lc/box1_lc.fits")[0].data
+data_cube = fits.open("../results/sst_events_lc/box3_lc.fits")[0].data
 t_scan, t_tun, t_y, t_x = data_cube.shape
 print(f"Data cube shape: {data_cube.shape} (t_scan, t_tun, t_y, t_x)")
 
 
-csv_file = "/media/adi/Adi_hdd5/High_res_flare_study/C1_Jun04_24/results/sst_events_lc/box1/box1_lc.csv"
+csv_file = "../results/sst_events_lc/box1/box3_lc.csv"
 df = pd.read_csv(csv_file)
 # dt =df['Time'].values
 dates = pd.to_datetime(df['Time'])  #Time(dt, format='isot', scale='utc')
@@ -34,7 +34,7 @@ ax.set_ylabel('Box Sum')
 ax.set_title('Light Curves for Different Wavelengths: Box 1')
 ax.legend(loc='upper right')
 ax.set_yscale('log')
-plt.savefig(f'Box1_light_curves.png', dpi=300)
+plt.savefig(f'Box3_light_curves.png', dpi=300)
 # plt.show()
 
  

@@ -88,8 +88,8 @@ def to_map(array, ref_fits):
 if __name__ == "__main__":
 
     cube = load_cube('../results/aia_1600/event_mask_cube.npz')
-    occ = stack(cube, "2025-02-24T11:59", "2025-02-24T14:48")
-    ref_file='/media/adithya/Adi_disk4/High_res_flare/C10_Feb24_25/data/aia/1600/aia.lev1_uv_24s.2025-02-24T115952Z.1600.image_lev1.fits'
+    occ = stack(cube, "2024-07-27T16:24", "2024-07-27T18:24")
+    ref_file='../data/aia/1600/aia.lev1_uv_24s.2024-07-27T162352Z.1600.image_lev1.fits'
     m = to_map(occ, ref_file)
     m.save(f'../results/aia_1600/stack_occ_{os.path.basename(ref_file).split(".")[0]}.fits', overwrite=True)
     # m.peek()
@@ -103,5 +103,19 @@ if __name__ == "__main__":
     fig.colorbar(im, ax=ax)
     ax.set_title('Stacked Occurrence Mask') 
     plt.savefig(f'../results/aia_1600/stack_occ_{os.path.basename(ref_file).split(".")[0]}.png', dpi=400)
+    plt.show()
+
+    fig=plt.figure(figsize=(8, 8))
+    ax=fig.add_subplot(projection=ref_map)
+    # ref_map.plot(clip_interval=(0.5, 99.999) * u.percent)
+    ref_map.plot(vmin=0, vmax=1000)
+    ax.set_title('Reference Map')
+    mask_events = np.ma.masked_invalid(np.ma.masked_less_equal(occ, 0))
+    im=ax.imshow(mask_events, origin='lower', cmap='rainbow', alpha=0.5)
+    fig.colorbar(im, ax=ax)
+    ax.set_title('Stacked Occurrence Mask') 
+    ax.set_xlim(2600, 3050)
+    ax.set_ylim(1500, 1750)
+    plt.savefig(f'../results/aia_1600/stack_occ_{os.path.basename(ref_file).split(".")[0]}_roi.png', dpi=300)
     plt.show()
 
